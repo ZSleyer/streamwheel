@@ -15,6 +15,16 @@ type Props = {
 const CX = 100
 const CY = 100
 const R = 96
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : undefined
+
+function wheelLabel(label: string): string {
+  if (label.length <= 14) return label
+  // Preserve the existing size budget, but never cut through a grapheme.
+  // Older browsers without Segmenter can still keep surrogate pairs intact.
+  const end = segmenter?.segment(label).containing(13)?.index
+  if (end !== undefined) return label.slice(0, end) + '…'
+  return label.slice(0, 13).replace(/[\uD800-\uDBFF]$/, '') + '…'
+}
 
 const point = (angle: number, r: number) => {
   const rad = ((angle - 90) * Math.PI) / 180
@@ -71,7 +81,7 @@ export default function Wheel({
             // Text runs outward along the radius, so its length is independent
             // of the segment angle and never bleeds into neighbor segments.
             const [x, y] = point(mid, R * 0.58)
-            const label = entry.label.length > 14 ? entry.label.slice(0, 13) + '…' : entry.label
+            const label = wheelLabel(entry.label)
             return (
               <text
                 key={entry.id}
